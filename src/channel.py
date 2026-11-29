@@ -79,3 +79,36 @@ def utilization(msgs: list[Message], channel: Channel) -> float:
     """Загрузка канала: сумма C_i / T_i."""
     return sum(transmission_time(m, channel) / m.period_ms for m in msgs)
 
+def load_data(path: Path) -> tuple[Channel, list[Message]]:
+    """Читает канал и сообщения из CSV-файла (колонка kind: channel / message)."""
+    channel: Channel | None = None
+    messages: list[Message] = []
+    with open(path, newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            kind = row["kind"].strip().lower()
+            if kind == "channel":
+                channel = Channel(
+                    name=row["name"],
+                    bitrate_bps=float(row["bitrate_bps"]),
+                    propagation_ms=float(row["propagation_ms"]),
+                    processing_ms=float(row["processing_ms"]),
+                    non_preemptive=row["non_preemptive"].strip() == "1",
+                )
+            elif kind == "message":
+                period = float(row["period_ms"])
+                deadline = float(row["deadline_ms"]) if row["deadline_ms"].strip() else period
+                messages.append(Message(
+                    name=row["name"],
+                    priority=int(row["priority"]),
+                    size_bits=int(row["size_bits"]),
+                    period_ms=period,
+                    deadline_ms=deadline,
+                ))
+            else:
+                raise ValueError(f"Неизвестный тип записи: {row['kind']!r}")
+    if channel is None:
+        raise ValueError("В файле нет строки с параметрами канала (kind=channel)")
+    if not messages:
+        raise ValueError("В файле нет сообщений (kind=message)")
+    return channel, sorted(messages, key=lambda m: m.priority)
+
