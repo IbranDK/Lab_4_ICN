@@ -65,3 +65,17 @@ def arbitration_time(msg: Message, all_msgs: list[Message], channel: Channel) ->
         wait = new_wait
     return math.inf
 
+def jitter(delays: list[float]) -> float:
+    """Джиттер как разброс времени доставки: max - min, мс."""
+    return max(delays) - min(delays) if delays else 0.0
+
+
+def meets_deadline(msg: Message, deadline: float, delivery_time: float) -> bool:
+    """Укладывается ли время доставки сообщения msg в дедлайн, мс."""
+    return delivery_time <= deadline
+
+
+def utilization(msgs: list[Message], channel: Channel) -> float:
+    """Загрузка канала: сумма C_i / T_i."""
+    return sum(transmission_time(m, channel) / m.period_ms for m in msgs)
+
