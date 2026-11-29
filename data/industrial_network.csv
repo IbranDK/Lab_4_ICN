@@ -1,0 +1,8 @@
+kind,name,priority,size_bits,period_ms,deadline_ms,bitrate_bps,propagation_ms,processing_ms,non_preemptive
+channel,PLC-bus,,,,,500000,0.1,0.2,1
+message,EMERGENCY_STOP,1,256,10,10,,,,
+message,DRIVE_CONTROL,2,1000,20,10,,,,
+message,PID_FEEDBACK,3,1500,20,20,,,,
+message,SENSOR_DATA,4,2000,50,30,,,,
+message,HMI_UPDATE,5,3000,100,50,,,,
+message,DIAG_LOG,6,4000,200,20,,,,
