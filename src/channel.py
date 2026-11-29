@@ -41,3 +41,27 @@ def transmission_time(msg: Message, channel: Channel) -> float:
 def delivery_delay(msg: Message, channel: Channel) -> float:
     """Задержка доставки без конкуренции, мс: передача + распространение + обработка."""
     return transmission_time(msg, channel) + channel.propagation_ms + channel.processing_ms
+
+def arbitration_time(msg: Message, all_msgs: list[Message], channel: Channel) -> float:
+    """Наихудшее время доставки при приоритетном арбитраже, мс.
+
+    Если решение не сходится (перегрузка канала), возвращается inf.
+    """
+    higher = [m for m in all_msgs if m.priority < msg.priority]
+    lower = [m for m in all_msgs if m.priority > msg.priority]
+
+    blocking = max((transmission_time(m, channel) for m in lower), default=0.0) \
+        if channel.non_preemptive else 0.0
+    bit_time = MS_PER_S / channel.bitrate_bps
+
+    wait = blocking + sum(transmission_time(m, channel) for m in higher)
+    for _ in range(MAX_ITERATIONS):
+        new_wait = blocking + sum(
+            math.ceil((wait + bit_time) / m.period_ms) * transmission_time(m, channel)
+            for m in higher
+        )
+        if math.isclose(new_wait, wait, abs_tol=1e-12):
+            return wait + delivery_delay(msg, channel)
+        wait = new_wait
+    return math.inf
+
